@@ -22,11 +22,11 @@ GitHub creates the `pypi` environment on its first use. Protection rules on it (
 2. Tag the merge commit and push the tag:
 
 ```bash
-git tag -a v0.1.0 -m "crewai-skewtape 0.1.0"
+git tag -a v0.1.1 -m "crewai-skewtape 0.1.1"
 ```
 
 ```bash
-git push origin v0.1.0
+git push origin v0.1.1
 ```
 
 3. The workflow runs on the tag.
@@ -36,7 +36,7 @@ git push origin v0.1.0
 If the push of a tag started no run, start one on that tag:
 
 ```bash
-gh workflow run publish.yml --ref v0.1.0
+gh workflow run publish.yml --ref v0.1.1
 ```
 
 A run on a branch stops at the version check. PyPI never takes a version twice: a wrong release is fixed by the next version.
