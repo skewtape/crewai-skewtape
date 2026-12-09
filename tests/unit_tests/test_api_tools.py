@@ -272,7 +272,8 @@ def test_a_download_link_is_given_only_to_a_toolkit_that_allows_it():
 def test_the_download_link_tool_built_by_hand_works_whatever_the_toolkit_allows():
     tool = SkewtapeDownloadUrlTool(client=FakeApi().client())
     out = ask(tool, {"bundle": BUNDLE_ID, "path": "fills/2026-11.parquet"})
-    assert json.loads(out)["expires_at"] == "2026-11-14T16:00:00Z"
+    # The SDK reads the time as a datetime, so it is written back as +00:00, not as Z.
+    assert json.loads(out)["expires_at"] == "2026-11-14T16:00:00+00:00"
 
 
 def test_the_download_link_asks_for_a_bundle_by_its_id_and_a_name_is_not_found():
