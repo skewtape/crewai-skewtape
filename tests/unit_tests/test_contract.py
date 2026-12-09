@@ -156,3 +156,18 @@ def test_no_tool_places_signs_or_routes_an_order():
     for tool in SkewtapeToolkit().get_tools():
         assert isinstance(tool, BaseTool)
         assert not any(w in tool.name for w in ("route", "order", "place", "sign", "trade_execution"))
+
+
+def test_crewais_own_discovery_finds_the_fifteen_tools_and_nothing_else():
+    """What `crewai tool publish` would list: every exported tool class, so no base class may be exported."""
+    from pathlib import Path
+
+    from crewai.utilities import project_utils
+
+    found = project_utils.extract_available_exports(str(Path(__file__).parents[2] / "src"))
+    classes = {e["name"] for e in found}
+    assert classes == {type(t).__name__ for t in SkewtapeToolkit().get_tools()}
+    assert len(found) == 15
+    metadata = project_utils.extract_tools_metadata(str(Path(__file__).parents[2] / "src"))
+    assert sorted(m["humanized_name"] for m in metadata) == sorted(NAMES)
+    assert all(m["description"] for m in metadata)

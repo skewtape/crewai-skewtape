@@ -2,9 +2,12 @@
 backtest on a dated sample.
 
 Made with skewtape (https://skewtape.com): prediction-market data for builders.
+
+The package root exports the 15 tools and no base class: `crewai tool publish` lists every exported tool class, and
+the base (crewai_skewtape.api.SkewtapeApiTool) is not a tool an agent can use.
 """
 
-from crewai_skewtape.api import DEFAULT_LIMIT, MAX_LIMIT, SkewtapeApiTool, error_text
+from crewai_skewtape.api import DEFAULT_LIMIT, MAX_LIMIT, error_text
 from crewai_skewtape.api_tools import (
     SkewtapeCandlesTool,
     SkewtapeDownloadUrlTool,
@@ -40,7 +43,6 @@ __all__ = [
     "PINNED_SHA256",
     "BacktestResult",
     "SampleError",
-    "SkewtapeApiTool",
     "SkewtapeBacktestTool",
     "SkewtapeCandlesTool",
     "SkewtapeDownloadUrlTool",
