@@ -1,0 +1,84 @@
+"""SkewtapeToolkit: every skewtape tool an agent can use, on one client and the user's own key.
+
+Made with skewtape (https://skewtape.com): prediction-market data for builders.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from crewai.tools import BaseTool
+from skewtape import ConfigurationError, Skewtape
+
+from crewai_skewtape.api_tools import (
+    SkewtapeCandlesTool,
+    SkewtapeDownloadUrlTool,
+    SkewtapeFeesTool,
+    SkewtapeFillsTool,
+    SkewtapeGetMarketTool,
+    SkewtapeGetMatchedEventTool,
+    SkewtapeListBundlesTool,
+    SkewtapeMatchedEventsTool,
+    SkewtapeQuoteTool,
+    SkewtapeResolutionsTool,
+    SkewtapeSearchMarketsTool,
+    SkewtapeTradesBacktestTool,
+    SkewtapeVenuesTool,
+)
+from crewai_skewtape.feed import SkewtapeWatchFeedTool
+from crewai_skewtape.tools import SkewtapeBacktestTool
+
+API_TOOLS = (
+    SkewtapeVenuesTool,
+    SkewtapeSearchMarketsTool,
+    SkewtapeGetMarketTool,
+    SkewtapeMatchedEventsTool,
+    SkewtapeGetMatchedEventTool,
+    SkewtapeFillsTool,
+    SkewtapeCandlesTool,
+    SkewtapeResolutionsTool,
+    SkewtapeFeesTool,
+    SkewtapeQuoteTool,
+    SkewtapeListBundlesTool,
+    SkewtapeDownloadUrlTool,
+    SkewtapeTradesBacktestTool,
+    SkewtapeWatchFeedTool,
+)
+
+
+class SkewtapeToolkit:
+    """skewtape's prediction-market data API and live feed as CrewAI tools.
+
+        toolkit = SkewtapeToolkit()  # the key from SKEWTAPE_API_KEY, or SkewtapeToolkit(api_key=...)
+        agent = Agent(role=..., goal=..., backstory=..., tools=toolkit.get_tools())
+
+    The tools share one client (pass client= to give your own). The sample backtest needs no key; the others
+    use the account's plan, and a call the plan does not allow answers which plan it needs. Nothing here
+    places, routes or signs an order.
+    """
+
+    def __init__(self, *, api_key: str | None = None, client: Any = None, sample_dir: str | None = None) -> None:
+        self.api_key = api_key
+        self.client = client
+        self.sample_dir = sample_dir
+        self._owned = False
+
+    def get_tools(self) -> list[BaseTool]:
+        if self.client is None:
+            try:
+                # With no api_key the client reads SKEWTAPE_API_KEY; with neither, the tools can still be
+                # listed, and each call answers "error unauthorized".
+                self.client = Skewtape(api_key=self.api_key)
+                self._owned = True
+            except ConfigurationError:
+                pass
+        tools: list[BaseTool] = [tool(api_key=self.api_key, client=self.client) for tool in API_TOOLS]
+        tools.append(SkewtapeBacktestTool(sample_dir=self.sample_dir))
+        return tools
+
+    def close(self) -> None:
+        """Close the client the toolkit built (a client you passed in stays yours)."""
+        if self.client is not None and self._owned:
+            self.client.close()
+            self.client = None
+            self._owned = False
