@@ -63,7 +63,9 @@ jobs:
       - name: Load the wheel in a clean environment
         run: |
           set -euo pipefail
-          python3 -m venv "${RUNNER_TEMP}/wheel-check"
+          # Python 3.13, the newest the package allows (crewai stops at 3.13): the runner's own python3 is newer,
+          # and pip refuses the wheel there, which stopped v0.1.0 on 9 Dec before anything was published.
+          uv venv --seed --python 3.13 "${RUNNER_TEMP}/wheel-check"
           "${RUNNER_TEMP}/wheel-check/bin/python" -m pip install --quiet dist/*.whl
           "${RUNNER_TEMP}/wheel-check/bin/python" -c "import importlib.metadata as m, crewai_skewtape; print(crewai_skewtape.SkewtapeBacktestTool.__name__, m.version('skewtape'))"
 

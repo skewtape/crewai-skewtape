@@ -87,3 +87,14 @@ def test_ci_holds_the_dependency_floors_on_their_lowest_versions():
     floor = re.search(r"crewai>=(\d+)\.(\d+)\.(\d+),<2", " ".join(dependencies))
     assert floor, "crewai's floor is a full version"
     assert tuple(int(n) for n in floor.groups()) >= (1, 15, 9), "crewai 1.15.0 to 1.15.8 have no ToolFailure"
+
+
+def test_the_wheel_is_loaded_on_a_python_the_package_allows():
+    # v0.1.0 stopped here: the runner's own python3 was 3.14, outside requires-python.
+    build = jobs_of(PUBLISH)["build"]
+    venv = re.search(r"uv venv --seed --python 3\.(\d+) \"\$\{RUNNER_TEMP\}/wheel-check\"", build)
+    assert venv, "the wheel check names its Python"
+    assert "python3 -m venv" not in build
+    requires = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["requires-python"]
+    low, high = re.fullmatch(r">=3\.(\d+),<3\.(\d+)", requires).groups()
+    assert int(low) <= int(venv.group(1)) < int(high)
