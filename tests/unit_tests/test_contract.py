@@ -103,8 +103,14 @@ INPUTS = {
 }
 
 
-def test_the_fifteen_names_are_the_toolkits():
-    assert [t.name for t in SkewtapeToolkit().get_tools()] == NAMES
+def test_the_fifteen_names_are_the_toolkits_when_download_links_are_allowed():
+    assert [t.name for t in SkewtapeToolkit(allow_download_links=True).get_tools()] == NAMES
+
+
+def test_the_default_toolkit_leaves_the_download_link_tool_out_and_keeps_the_rest_in_order():
+    names = [t.name for t in SkewtapeToolkit().get_tools()]
+    assert names == [n for n in NAMES if n != "skewtape_download_url"]
+    assert len(names) == 14
 
 
 def test_a_name_survives_crewais_own_sanitising():
@@ -112,7 +118,7 @@ def test_a_name_survives_crewais_own_sanitising():
 
 
 def test_each_tools_inputs_are_the_specs():
-    for tool in SkewtapeToolkit().get_tools():
+    for tool in SkewtapeToolkit(allow_download_links=True).get_tools():
         required, optional = INPUTS[tool.name]
         schema = tool.args_schema.model_json_schema()
         assert set(schema.get("required", [])) - {"limit"} == required, tool.name
@@ -138,14 +144,15 @@ def test_every_list_takes_a_limit_of_1_to_100_and_defaults_to_20():
 
 
 def test_the_feeds_bounds_are_the_specs():
-    props = SkewtapeToolkit().get_tools()[13].args_schema.model_json_schema()["properties"]
+    tools = {t.name: t for t in SkewtapeToolkit().get_tools()}
+    props = tools["skewtape_watch_feed"].args_schema.model_json_schema()["properties"]
     assert (props["seconds"]["default"], props["seconds"]["maximum"]) == (10, 60)
     assert (props["max_messages"]["default"], props["max_messages"]["maximum"]) == (20, 100)
 
 
 def test_the_key_is_in_no_dump_no_repr_and_no_trace():
     secret = "st_live_do_not_print_0123456789"
-    for tool in SkewtapeToolkit(api_key=secret).get_tools():
+    for tool in SkewtapeToolkit(api_key=secret, allow_download_links=True).get_tools():
         assert secret not in repr(tool) and secret not in str(tool)
         assert secret not in json.dumps(tool.model_dump(mode="json"), default=str)
         assert secret not in tool.model_dump_json()
@@ -153,7 +160,7 @@ def test_the_key_is_in_no_dump_no_repr_and_no_trace():
 
 
 def test_no_tool_places_signs_or_routes_an_order():
-    for tool in SkewtapeToolkit().get_tools():
+    for tool in SkewtapeToolkit(allow_download_links=True).get_tools():
         assert isinstance(tool, BaseTool)
         assert not any(w in tool.name for w in ("route", "order", "place", "sign", "trade_execution"))
 
@@ -166,7 +173,7 @@ def test_crewais_own_discovery_finds_the_fifteen_tools_and_nothing_else():
 
     found = project_utils.extract_available_exports(str(Path(__file__).parents[2] / "src"))
     classes = {e["name"] for e in found}
-    assert classes == {type(t).__name__ for t in SkewtapeToolkit().get_tools()}
+    assert classes == {type(t).__name__ for t in SkewtapeToolkit(allow_download_links=True).get_tools()}
     assert len(found) == 15
     metadata = project_utils.extract_tools_metadata(str(Path(__file__).parents[2] / "src"))
     assert sorted(m["humanized_name"] for m in metadata) == sorted(NAMES)

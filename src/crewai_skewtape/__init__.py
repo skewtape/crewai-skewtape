@@ -32,11 +32,12 @@ from crewai_skewtape.sample import (
     fetch_sample,
     newest_sample_date,
 )
-from crewai_skewtape.toolkit import API_TOOLS, SkewtapeToolkit
+from crewai_skewtape.toolkit import API_TOOLS, OPT_IN_TOOLS, SkewtapeToolkit
 from crewai_skewtape.tools import SkewtapeBacktestTool
 
 __all__ = [
     "API_TOOLS",
+    "OPT_IN_TOOLS",
     "DEFAULT_LIMIT",
     "MAX_LIMIT",
     "PINNED_DATE",

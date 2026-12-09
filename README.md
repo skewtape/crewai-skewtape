@@ -31,10 +31,12 @@ The tools share one client of skewtape's [Python SDK](https://pypi.org/project/s
 | `skewtape_fees` | The venues' fee schedule rows. |
 | `skewtape_quote` | What a size would cost across a matched event's venues, fees included. It reads the venues' order books from your machine, and places nothing. |
 | `skewtape_list_bundles` | The History snapshot and monthly Deltas bundles your plan may download. |
-| `skewtape_download_url` | A bundle file's download link, valid for an hour. |
+| `skewtape_download_url` | A bundle file's download link, valid for an hour. Only in a toolkit built with `allow_download_links=True`: see below. |
 | `skewtape_backtest` | Your own trades (up to 50) replayed on skewtape's history: P&L before and after fees. |
 | `skewtape_watch_feed` | The live feed for up to 60 seconds and 100 messages: what arrived. |
 | `skewtape_backtest_across_venues` | The cross-venue backtest on the free, dated sample (no key). |
+
+A download link works for an hour and is logged against your account, so `SkewtapeToolkit().get_tools()` leaves that tool out (14 tools, `skewtape_list_bundles` among them). Ask for it by name: `SkewtapeToolkit(allow_download_links=True).get_tools()`, or build `SkewtapeDownloadUrlTool(...)` yourself.
 
 Lists return 20 rows unless you ask for another `limit`, and 100 at most, with `"more": true` when your filters left rows out: narrow them rather than page on. Every answer is JSON text; amounts in a quote are in millionths.
 
@@ -66,6 +68,7 @@ CrewAI reuses a tool's answer for the same arguments within one run, except for 
 
 ## What an answer looks like
 
+<!-- recorded answers: start -->
 A recorded run of `skewtape_matched_events` with `{"resolution_equal": true, "limit": 1}`, on skewtape's documented sample response (dated 14 Nov 2026, made-up values, fields cut to fit):
 
 ```json
@@ -75,6 +78,7 @@ A recorded run of `skewtape_matched_events` with `{"resolution_equal": true, "li
   "members": [{"venue": "kalshi", "market_id": "KXTEST-RAIN-26NOV03", "status": "active"},
               {"venue": "polymarket", "market_id": "0x8b2e5f0c4d7a19e3...", "status": "active"}]}]}
 ```
+<!-- recorded answers: end -->
 
 An error is an answer too, never a stack trace: the tool returns CrewAI's `ToolFailure`, whose message is one line the agent reads, and whose `retryable` says whether trying again can help (a rate limit or a server error: yes). From the same run:
 
@@ -188,6 +192,16 @@ pytest -m network      # the pinned sample, and the live API when SKEWTAPE_API_K
 ```
 
 The network tests read the pinned sample once (8 MB) from `api.skewtape.com/sample/{date}`, and need no key. The live API tests run only with `SKEWTAPE_API_KEY` set. CI runs the network tests on every push to main and every pull request.
+
+**The live run, with your own key:**
+
+```bash
+SKEWTAPE_API_KEY=... pytest -m network tests/integration_tests/test_api_live.py
+```
+
+It reads each data tool once on the live API and accepts a plan refusal as a correct answer. Two calls are left out unless asked for by name, since each reaches beyond skewtape's API: `SKEWTAPE_LIVE_QUOTE=1` adds a quote (it reads the venues' order books from your machine), and `SKEWTAPE_LIVE_DOWNLOAD_LINK=1` adds a download link (it is logged against your account).
+
+**Recording the answers above:** `SKEWTAPE_API_KEY=... python scripts/record_answers.py` prints the block between the markers, dated; `--write` puts it in this file, and `--quote` adds a quote.
 
 ## About
 

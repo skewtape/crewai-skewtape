@@ -11,6 +11,7 @@ from fake_api import ERRORS, FakeApi
 from crewai_skewtape import (
     API_TOOLS,
     MAX_LIMIT,
+    OPT_IN_TOOLS,
     SkewtapeCandlesTool,
     SkewtapeDownloadUrlTool,
     SkewtapeFeesTool,
@@ -195,7 +196,7 @@ def test_a_failure_is_never_cached_and_an_answer_is():
 def test_the_toolkit_has_every_tool_on_one_client_and_no_order_tool():
     api = FakeApi()
     client = api.client()
-    tools = SkewtapeToolkit(client=client).get_tools()
+    tools = SkewtapeToolkit(client=client, allow_download_links=True).get_tools()
     names = [t.name for t in tools]
     assert names == [c.model_fields["name"].default for c in API_TOOLS] + ["skewtape_backtest_across_venues"]
     assert len(set(names)) == len(names) == 15
@@ -222,7 +223,7 @@ def test_the_toolkit_reads_the_key_from_the_environment_and_gives_every_tool_one
 def test_the_toolkit_lists_its_tools_with_no_key_and_each_call_says_so(monkeypatch):
     monkeypatch.delenv("SKEWTAPE_API_KEY", raising=False)
     tools = SkewtapeToolkit().get_tools()
-    assert len(tools) == 15
+    assert len(tools) == 14
     assert ask(tools[0]).startswith("error unauthorized: no API key")
 
 
@@ -256,3 +257,18 @@ def test_arun_answers_the_same_and_runs_the_sdk_call_off_the_event_loop():
 def test_every_api_tool_names_the_key_it_reads_and_the_sample_tool_needs_none():
     for tool in SkewtapeToolkit(client=FakeApi().client()).get_tools()[:-1]:
         assert [(e.name, e.required) for e in tool.env_vars] == [("SKEWTAPE_API_KEY", False)], tool.name
+
+
+def test_a_download_link_is_given_only_to_a_toolkit_that_allows_it():
+    client = FakeApi().client()
+    default = {t.name for t in SkewtapeToolkit(client=client).get_tools()}
+    allowed = {t.name for t in SkewtapeToolkit(client=client, allow_download_links=True).get_tools()}
+    assert "skewtape_download_url" not in default
+    assert "skewtape_list_bundles" in default, "listing the bundles gives no link"
+    assert allowed - default == {"skewtape_download_url"}
+    assert OPT_IN_TOOLS == (SkewtapeDownloadUrlTool,)
+
+
+def test_the_download_link_tool_built_by_hand_works_whatever_the_toolkit_allows():
+    out = ask(SkewtapeDownloadUrlTool(client=FakeApi().client()), {"bundle": "history", "path": "fills/2026-11.parquet"})
+    assert json.loads(out)["expires_at"] == "2026-11-14T16:00:00Z"
