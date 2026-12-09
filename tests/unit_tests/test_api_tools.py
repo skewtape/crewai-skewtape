@@ -6,7 +6,7 @@ import json
 import pytest
 from ask import ask, failure
 from crewai.tools import ToolFailure
-from fake_api import ERRORS, FakeApi
+from fake_api import BUNDLE_ID, ERRORS, FakeApi
 
 from crewai_skewtape import (
     API_TOOLS,
@@ -61,7 +61,7 @@ CASES = {
         "polymarket",
     ),
     SkewtapeListBundlesTool: ({}, "history-2026-11"),
-    SkewtapeDownloadUrlTool: ({"bundle": "history", "path": "fills/2026-11.parquet"}, "expires_at"),
+    SkewtapeDownloadUrlTool: ({"bundle": BUNDLE_ID, "path": "fills/2026-11.parquet"}, "expires_at"),
     SkewtapeTradesBacktestTool: (
         {"trades": [TRADE], "history": "none", "as_of": "2026-11-20T00:00:00Z", "on_missing_fee": "zero"},
         "totals",
@@ -270,5 +270,13 @@ def test_a_download_link_is_given_only_to_a_toolkit_that_allows_it():
 
 
 def test_the_download_link_tool_built_by_hand_works_whatever_the_toolkit_allows():
-    out = ask(SkewtapeDownloadUrlTool(client=FakeApi().client()), {"bundle": "history", "path": "fills/2026-11.parquet"})
+    tool = SkewtapeDownloadUrlTool(client=FakeApi().client())
+    out = ask(tool, {"bundle": BUNDLE_ID, "path": "fills/2026-11.parquet"})
     assert json.loads(out)["expires_at"] == "2026-11-14T16:00:00Z"
+
+
+def test_the_download_link_asks_for_a_bundle_by_its_id_and_a_name_is_not_found():
+    tool = SkewtapeDownloadUrlTool(client=FakeApi().client())
+    out = ask(tool, {"bundle": "history", "path": "fills/2026-11.parquet"})
+    assert out.startswith("error not_found: No such bundle")
+    assert BUNDLE_ID in tool.args_schema.model_json_schema()["properties"]["bundle"]["description"]

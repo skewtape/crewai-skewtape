@@ -82,7 +82,7 @@ def test_resolutions_fees_and_bundles(tools):
     if LIVE_DOWNLOAD_LINK and bundles and bundles["items"] and bundles["items"][0]["files"]:
         bundle = bundles["items"][0]
         url = answer(
-            ask(tools["skewtape_download_url"], {"bundle": bundle["name"], "path": bundle["files"][0]["path"]})
+            ask(tools["skewtape_download_url"], {"bundle": bundle["id"], "path": bundle["files"][0]["path"]})
         )
         assert url["url"].startswith("https://")
 

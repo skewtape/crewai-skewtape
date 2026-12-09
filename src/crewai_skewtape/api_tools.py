@@ -328,7 +328,11 @@ class SkewtapeListBundlesTool(SkewtapeApiTool):
 
 
 class DownloadUrlInput(BaseModel):
-    bundle: str = Field(description="A bundle's name, as skewtape_list_bundles lists it.")
+    bundle: str = Field(
+        description=(
+            "A bundle's id, such as skewtape-history-2026-11, as skewtape_list_bundles lists it. Not its name."
+        )
+    )
     path: str = Field(description="A file's path in that bundle.")
 
 

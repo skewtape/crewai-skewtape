@@ -21,10 +21,11 @@ def body(name: str) -> Any:
     return json.loads((DATA / f"{name}.json").read_text())
 
 
+BUNDLE_ID = "skewtape-history-2026-11"  # a download names its bundle by this id, never by its name
 BUNDLES = {
     "bundles": [
         {
-            "id": "history-2026-11",
+            "id": BUNDLE_ID,
             "name": "history",
             "description": "The History snapshot (made up for tests).",
             "files": [{"path": "fills/2026-11.parquet", "bytes": 1024, "sha256": "0" * 64}],
@@ -99,6 +100,10 @@ class FakeApi:
         if path.startswith("/v1/quote-context/"):
             return httpx.Response(200, json=body("quote_context"))
         if path.startswith("/v1/downloads/") and request.method == "POST":
+            if not path.startswith(f"/v1/downloads/{BUNDLE_ID}"):
+                # As the API does: a bundle's name is not its id.
+                envelope = {"code": "not_found", "message": "No such bundle."}
+                return httpx.Response(404, json={"error": {"request_id": "req-test", **envelope}})
             return httpx.Response(200, json=DOWNLOAD_URL)
         return httpx.Response(404, json={"error": {"code": "not_found", "message": f"no route {path}"}})
 

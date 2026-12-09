@@ -36,7 +36,7 @@ The tools share one client of skewtape's [Python SDK](https://pypi.org/project/s
 | `skewtape_watch_feed` | The live feed for up to 60 seconds and 100 messages: what arrived. |
 | `skewtape_backtest_across_venues` | The cross-venue backtest on the free, dated sample (no key). |
 
-A download link works for an hour and is logged against your account, so `SkewtapeToolkit().get_tools()` leaves that tool out (14 tools, `skewtape_list_bundles` among them). Ask for it by name: `SkewtapeToolkit(allow_download_links=True).get_tools()`, or build `SkewtapeDownloadUrlTool(...)` yourself.
+A download link works for an hour and is logged against your account, and anyone holding it can fetch the paid file, so `SkewtapeToolkit().get_tools()` leaves that tool out (14 tools, `skewtape_list_bundles` among them). Ask for it by name: `SkewtapeToolkit(allow_download_links=True).get_tools()`, or build `SkewtapeDownloadUrlTool(...)` yourself. Its `bundle` is the bundle's id, such as `skewtape-history-2026-11`, as `skewtape_list_bundles` lists it; the bundle's name is answered `not_found`.
 
 Lists return 20 rows unless you ask for another `limit`, and 100 at most, with `"more": true` when your filters left rows out: narrow them rather than page on. Every answer is JSON text; amounts in a quote are in millionths.
 
