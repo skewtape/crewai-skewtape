@@ -193,6 +193,22 @@ def test_a_failure_is_never_cached_and_an_answer_is():
     assert SkewtapeWatchFeedTool().cache_function({}, '{"count":1}') is False, "the feed moves"
 
 
+def test_never_cache_is_crewais_own_function_and_ours_when_it_has_none(monkeypatch):
+    from crewai.tools import base_tool
+
+    from crewai_skewtape import api
+
+    # Its own, when there is one: a checkpoint restore knows it by name (it exists from crewai 1.15.33 on).
+    if hasattr(base_tool, "_never_cache_function"):
+        assert api.find_never_cache() is base_tool._never_cache_function
+        assert api.NEVER_CACHE is base_tool._never_cache_function
+        # A release that renames or drops it must not stop `import crewai_skewtape`: ours takes its place.
+        monkeypatch.delattr(base_tool, "_never_cache_function")
+    assert api.find_never_cache() is api.never_cache
+    assert api.never_cache({}, "{}") is False
+    assert api.never_cache() is False
+
+
 def test_the_toolkit_has_every_tool_on_one_client_and_no_order_tool():
     api = FakeApi()
     client = api.client()
@@ -281,3 +297,13 @@ def test_the_download_link_asks_for_a_bundle_by_its_id_and_a_name_is_not_found()
     out = ask(tool, {"bundle": "history", "path": "fills/2026-11.parquet"})
     assert out.startswith("error not_found: No such bundle")
     assert BUNDLE_ID in tool.args_schema.model_json_schema()["properties"]["bundle"]["description"]
+
+
+def test_the_download_tool_tells_the_agent_what_a_link_allows_and_what_a_bundle_is():
+    # The agent reads this text: the warning is the one in langchain-skewtape's and the README.
+    text = SkewtapeDownloadUrlTool().description
+    assert (
+        "works for an hour, is logged against the account, and lets anyone who holds it fetch the file"
+        in text
+    )
+    assert BUNDLE_ID in text, "the bundle is named by its id, with an example"

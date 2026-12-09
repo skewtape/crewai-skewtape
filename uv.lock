@@ -515,7 +515,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "crewai", specifier = ">=1.15,<2" },
+    { name = "crewai", specifier = ">=1.15.9,<2" },
     { name = "httpx", specifier = ">=0.27,<1" },
     { name = "pandas", specifier = ">=2.3.3,<4" },
     { name = "pyarrow", specifier = ">=22,<27" },

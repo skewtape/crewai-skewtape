@@ -67,6 +67,33 @@ jobs:
       - name: uv.lock is current
         run: uv lock --check
 
+  # The floors in pyproject.toml are claims, so this holds them: the lowest version of each direct dependency
+  # (crewai 1.15.9 among them), and the unit tests on it.
+  lowest-direct:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.9.7"
+
+      - name: Install the lowest direct versions
+        run: |
+          uv venv --python 3.11 .venv
+          uv pip install --resolution lowest-direct -e . pytest==9.2.0
+          uv pip list | grep -iE '^(crewai|skewtape|pandas|pyarrow|httpx) '
+
+      - name: Unit tests
+        run: .venv/bin/python -m pytest
+
   # The five minute promise: build the wheel, install it into a clean environment, run the README's commands.
   fresh-install:
     runs-on: ubuntu-latest

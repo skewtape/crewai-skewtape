@@ -17,7 +17,6 @@ from fractions import Fraction
 from typing import Any
 
 from crewai.tools import BaseTool, EnvVar, ToolFailure, ToolFailureReason
-from crewai.tools.base_tool import _never_cache_function
 from crewai.types.callback import SerializableCallable
 from pydantic import ConfigDict, Field, SecretStr, ValidationError
 from skewtape import (
@@ -162,6 +161,26 @@ def cache_answer(_args: Any = None, result: Any = None) -> bool:
     return not (isinstance(result, str) and result.startswith("error"))
 
 
+def never_cache(_args: Any = None, _result: Any = None) -> bool:
+    """Never cache. Used only where CrewAI has no function of its own for it."""
+    return False
+
+
+def find_never_cache() -> Callable[..., bool]:
+    """CrewAI's own never-cache function when it has one, since a checkpoint restore knows it by name; else ours.
+
+    It is a private name there (and absent before crewai 1.15.33), so it is looked up here and not imported at the
+    top of the module: a release that renames it must not break `import crewai_skewtape`."""
+    try:
+        from crewai.tools.base_tool import _never_cache_function
+    except ImportError:
+        return never_cache
+    return _never_cache_function
+
+
+NEVER_CACHE = find_never_cache()
+
+
 class AnswerTool(BaseTool):
     """A tool whose every failure is its answer: a ToolFailure whose message is "error <code>: ...", never an
     exception and never a stack trace. A subclass defines call(...), taking its schema's fields."""
@@ -225,4 +244,4 @@ class SkewtapeApiTool(AnswerTool):
 class UncachedSkewtapeApiTool(SkewtapeApiTool):
     """A tool whose answer moves (a quote, the feed): CrewAI must not reuse it for the same arguments."""
 
-    cache_function: SerializableCallable = Field(default=_never_cache_function)
+    cache_function: SerializableCallable = Field(default=NEVER_CACHE)

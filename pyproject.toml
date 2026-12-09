@@ -11,8 +11,9 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11,<3.14"
 dependencies = [
-    # Tested on crewai 1.15.51 (it needs Python 3.10 to 3.13; skewtape's SDK needs 3.11).
-    "crewai>=1.15,<2",
+    # Tested on crewai 1.15.51, and on its floor by CI's lowest-direct job. 1.15.9 is the first release with
+    # ToolFailure (1.15.0 to 1.15.8 lack it). It needs Python 3.10 to 3.13; skewtape's SDK needs 3.11.
+    "crewai>=1.15.9,<2",
     # skewtape's own SDK, with the websockets package the live feed tool reads. Tested on 0.1.13.
     "skewtape[stream]>=0.1.13,<0.2",
     # The sample backtest: crewai brings pyarrow and numpy, not pandas.

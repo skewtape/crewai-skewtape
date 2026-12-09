@@ -77,3 +77,13 @@ def test_the_release_tests_the_locked_versions():
     assert packages["crewai-skewtape"]["version"] == project["version"], "run uv lock after a version change"
     assert tuple(int(n) for n in packages["skewtape"]["version"].split(".")) >= (0, 1, 13)
     assert "uv lock --check" in (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+
+
+def test_ci_holds_the_dependency_floors_on_their_lowest_versions():
+    job = jobs_of((ROOT / ".github" / "workflows" / "ci.yml").read_text())["lowest-direct"]
+    assert "uv pip install --resolution lowest-direct -e ." in job
+    assert "python -m pytest" in job
+    dependencies = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["dependencies"]
+    floor = re.search(r"crewai>=(\d+)\.(\d+)\.(\d+),<2", " ".join(dependencies))
+    assert floor, "crewai's floor is a full version"
+    assert tuple(int(n) for n in floor.groups()) >= (1, 15, 9), "crewai 1.15.0 to 1.15.8 have no ToolFailure"
