@@ -10,25 +10,36 @@ import os
 
 import pytest
 from fake_api import FakeApi
+from pydantic import Field
 
 os.environ.setdefault("CREWAI_DISABLE_TELEMETRY", "true")
 os.environ.setdefault("OTEL_SDK_DISABLED", "true")
 
-from crewai import Agent, Crew, Task  # noqa: E402
-from crewai.llms.base_llm import BaseLLM  # noqa: E402
+from crewai import Agent, Crew, Task
+from crewai.llms.base_llm import BaseLLM
 
-from crewai_skewtape import SkewtapeFeesTool, SkewtapeToolkit, SkewtapeVenuesTool  # noqa: E402
+from crewai_skewtape import SkewtapeFeesTool, SkewtapeToolkit, SkewtapeVenuesTool
 
 
 class ScriptedLLM(BaseLLM):
     """A model that follows a script: each reply is the next entry, and what it was shown is kept."""
 
-    script: list[str] = []
-    seen: list[str] = []
+    script: list[str] = Field(default_factory=list)
+    seen: list[str] = Field(default_factory=list)
 
-    def call(self, messages, tools=None, callbacks=None, available_functions=None, from_task=None,
-             from_agent=None, response_model=None):
-        text = messages if isinstance(messages, str) else "\n".join(str(m.get("content", "")) for m in messages)
+    def call(
+        self,
+        messages,
+        tools=None,
+        callbacks=None,
+        available_functions=None,
+        from_task=None,
+        from_agent=None,
+        response_model=None,
+    ):
+        text = (
+            messages if isinstance(messages, str) else "\n".join(str(m.get("content", "")) for m in messages)
+        )
         self.seen.append(text)
         return self.script[min(len(self.seen), len(self.script)) - 1]
 
@@ -44,18 +55,31 @@ def final(text: str) -> str:
     return f"Thought: I now know the final answer\nFinal Answer: {text}"
 
 
-def crew_with(script: list[str], tools: list, ) -> tuple[Crew, ScriptedLLM]:
+def crew_with(
+    script: list[str],
+    tools: list,
+) -> tuple[Crew, ScriptedLLM]:
     llm = ScriptedLLM(model="scripted", script=script, seen=[])
-    agent = Agent(role="Analyst", goal="Read skewtape.", backstory="Careful.", llm=llm, tools=tools,
-                  allow_delegation=False, verbose=False, max_iter=6)
+    agent = Agent(
+        role="Analyst",
+        goal="Read skewtape.",
+        backstory="Careful.",
+        llm=llm,
+        tools=tools,
+        allow_delegation=False,
+        verbose=False,
+        max_iter=6,
+    )
     task = Task(description="Answer from skewtape.", expected_output="One sentence.", agent=agent)
     return Crew(agents=[agent], tasks=[task], verbose=False), llm
 
 
 def test_an_agent_calls_a_tool_and_reads_its_json():
     api = FakeApi()
-    crew, llm = crew_with([act("skewtape_venues", {}), final("polymarket and kalshi")],
-                          SkewtapeToolkit(client=api.client()).get_tools())
+    crew, llm = crew_with(
+        [act("skewtape_venues", {}), final("polymarket and kalshi")],
+        SkewtapeToolkit(client=api.client()).get_tools(),
+    )
     result = crew.kickoff()
     assert "polymarket and kalshi" in result.raw
     assert api.requests, "the tool asked the API"
@@ -65,7 +89,10 @@ def test_an_agent_calls_a_tool_and_reads_its_json():
 def test_an_agent_is_shown_an_error_as_one_line():
     api = FakeApi(error="forbidden_plan")
     crew, llm = crew_with(
-        [act("skewtape_fills", {"since": "2026-11-01T00:00:00Z", "venue": "polymarket"}), final("it needs builder")],
+        [
+            act("skewtape_fills", {"since": "2026-11-01T00:00:00Z", "venue": "polymarket"}),
+            final("it needs builder"),
+        ],
         SkewtapeToolkit(client=api.client()).get_tools(),
     )
     crew.kickoff()
@@ -75,16 +102,20 @@ def test_an_agent_is_shown_an_error_as_one_line():
 
 def test_the_same_call_twice_in_one_run_asks_the_api_once():
     api = FakeApi()
-    crew, _ = crew_with([act("skewtape_fees", {"venue": "kalshi"}), act("skewtape_fees", {"venue": "kalshi"}),
-                         final("done")], [SkewtapeFeesTool(client=api.client())])
+    crew, _ = crew_with(
+        [act("skewtape_fees", {"venue": "kalshi"}), act("skewtape_fees", {"venue": "kalshi"}), final("done")],
+        [SkewtapeFeesTool(client=api.client())],
+    )
     crew.kickoff()
     assert len([r for r in api.requests if r.url.path == "/v1/fees"]) == 1, "the answer was cached"
 
 
 def test_a_failure_is_shown_whole_and_the_agent_is_told_to_change_its_input_not_to_repeat_it():
     api = FakeApi(error="rate_limited")
-    crew, llm = crew_with([act("skewtape_venues", {}), act("skewtape_venues", {}), final("gave up")],
-                          [SkewtapeVenuesTool(client=api.client())])
+    crew, llm = crew_with(
+        [act("skewtape_venues", {}), act("skewtape_venues", {}), final("gave up")],
+        [SkewtapeVenuesTool(client=api.client())],
+    )
     crew.kickoff()
     assert "Observation: error rate_limited: too many requests; retry after 7 s" in llm.seen[1]
     # CrewAI itself refuses the same input twice in a row: the failure is not served from the cache, and the
@@ -95,8 +126,9 @@ def test_a_failure_is_shown_whole_and_the_agent_is_told_to_change_its_input_not_
 
 def test_an_argument_outside_the_schema_is_refused_before_the_tool_runs():
     api = FakeApi()
-    crew, llm = crew_with([act("skewtape_fees", {"limit": 5000}), final("refused")],
-                          [SkewtapeFeesTool(client=api.client())])
+    crew, llm = crew_with(
+        [act("skewtape_fees", {"limit": 5000}), final("refused")], [SkewtapeFeesTool(client=api.client())]
+    )
     crew.kickoff()
     assert not [r for r in api.requests if r.url.path == "/v1/fees"], "the call never reached the API"
     assert "limit" in llm.seen[-1]

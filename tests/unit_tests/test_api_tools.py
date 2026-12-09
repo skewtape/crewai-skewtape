@@ -232,3 +232,27 @@ def test_a_client_that_is_passed_in_stays_the_callers():
     toolkit.get_tools()
     toolkit.close()
     assert toolkit.client is client, "close() ends only a client the toolkit built"
+
+
+def test_arun_answers_the_same_and_runs_the_sdk_call_off_the_event_loop():
+    import asyncio
+    import threading
+
+    seen: dict[str, int] = {}
+
+    class Client:
+        def venues(self):
+            seen["thread"] = threading.get_ident()
+            return []
+
+    async def go():
+        seen["loop"] = threading.get_ident()
+        return await SkewtapeVenuesTool(client=Client()).arun()
+
+    assert asyncio.run(go()) == '{"count":0,"items":[]}'
+    assert seen["thread"] != seen["loop"], "the synchronous SDK call must not block the agent's event loop"
+
+
+def test_every_api_tool_names_the_key_it_reads_and_the_sample_tool_needs_none():
+    for tool in SkewtapeToolkit(client=FakeApi().client()).get_tools()[:-1]:
+        assert [(e.name, e.required) for e in tool.env_vars] == [("SKEWTAPE_API_KEY", False)], tool.name

@@ -13,7 +13,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from crewai_skewtape.api import DEFAULT_LIMIT, MAX_LIMIT, SkewtapeApiTool, UncachedSkewtapeApiTool, as_json, page
+from crewai_skewtape.api import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    SkewtapeApiTool,
+    UncachedSkewtapeApiTool,
+    as_json,
+    page,
+)
 
 LIMIT = Field(
     default=DEFAULT_LIMIT,

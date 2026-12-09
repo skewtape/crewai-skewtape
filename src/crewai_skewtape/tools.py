@@ -6,7 +6,6 @@ Made with skewtape (https://skewtape.com): prediction-market data for builders.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 from crewai.types.callback import SerializableCallable
 from pydantic import BaseModel, Field

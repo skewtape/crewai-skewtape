@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from crewai.tools import BaseTool
+from pydantic import SecretStr
 from skewtape import ConfigurationError, Skewtape
 
 from crewai_skewtape.api_tools import (
@@ -57,7 +58,9 @@ class SkewtapeToolkit:
     places, routes or signs an order.
     """
 
-    def __init__(self, *, api_key: str | None = None, client: Any = None, sample_dir: str | None = None) -> None:
+    def __init__(
+        self, *, api_key: str | None = None, client: Any = None, sample_dir: str | None = None
+    ) -> None:
         self.api_key = api_key
         self.client = client
         self.sample_dir = sample_dir
@@ -72,7 +75,8 @@ class SkewtapeToolkit:
                 self._owned = True
             except ConfigurationError:
                 pass
-        tools: list[BaseTool] = [tool(api_key=self.api_key, client=self.client) for tool in API_TOOLS]
+        secret = SecretStr(self.api_key) if self.api_key else None
+        tools: list[BaseTool] = [tool(api_key=secret, client=self.client) for tool in API_TOOLS]
         tools.append(SkewtapeBacktestTool(sample_dir=self.sample_dir))
         return tools
 

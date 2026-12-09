@@ -32,13 +32,16 @@ def test_the_tool_stops_after_its_seconds_with_what_arrived_and_closes_the_conne
 
 def test_the_filters_are_the_subscription():
     client = FakeFeedClient([HELLO, SUBSCRIBED, trade(101)])
-    ask(SkewtapeWatchFeedTool(client=client), {
+    ask(
+        SkewtapeWatchFeedTool(client=client),
+        {
             "topics": ["trades", "markets"],
             "venues": ["kalshi"],
             "markets": [{"venue": "kalshi", "market_id": "KXTEST-RAIN-26NOV03"}],
             "events": ["st_evt_00412"],
             "max_messages": 1,
-        })
+        },
+    )
     sent = client.connection.sent[0]
     assert sent["op"] == "subscribe"
     assert sent["topics"] == ["trades", "markets"]
@@ -55,14 +58,18 @@ def test_a_plan_without_the_feed_is_an_answer():
         "message": "The feed needs the builder plan.",
         "plan": "builder",
     }
-    out = ask(SkewtapeWatchFeedTool(client=FakeFeedClient([HELLO, error])), {"topics": ["trades"], "seconds": 5})
+    out = ask(
+        SkewtapeWatchFeedTool(client=FakeFeedClient([HELLO, error])), {"topics": ["trades"], "seconds": 5}
+    )
     assert out.startswith("error plan_required"), out
 
 
 def test_a_refused_key_and_a_blocked_venue_are_answers():
     for code, start in (("unauthorized", "error unauthorized"), ("venue_blocked", "error blocked")):
         error = {"op": "error", "code": code, "message": "No."}
-        out = ask(SkewtapeWatchFeedTool(client=FakeFeedClient([HELLO, error])), {"topics": ["trades"], "seconds": 5})
+        out = ask(
+            SkewtapeWatchFeedTool(client=FakeFeedClient([HELLO, error])), {"topics": ["trades"], "seconds": 5}
+        )
         assert out.startswith(start), out
 
 

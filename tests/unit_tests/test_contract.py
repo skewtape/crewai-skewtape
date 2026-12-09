@@ -33,17 +33,66 @@ NAMES = [
 # Each tool's required inputs and the inputs it may take, from the spec's table.
 INPUTS = {
     "skewtape_venues": (set(), set()),
-    "skewtape_search_markets": (set(), {"venue", "q", "status", "category", "venue_event_id", "close_after", "close_before", "sort", "order", "limit"}),
+    "skewtape_search_markets": (
+        set(),
+        {
+            "venue",
+            "q",
+            "status",
+            "category",
+            "venue_event_id",
+            "close_after",
+            "close_before",
+            "sort",
+            "order",
+            "limit",
+        },
+    ),
     "skewtape_get_market": ({"venue", "market_id"}, set()),
     "skewtape_matched_events": (
         set(),
-        {"min_confidence", "resolution_equal", "venue", "status", "matched_after_resolution", "sort", "order", "limit"}
-        | {f"same_{w}" for w in ("subject", "measure", "comparator", "threshold", "day", "time", "source", "outcomes", "void_rules", "other_terms")},
+        {
+            "min_confidence",
+            "resolution_equal",
+            "venue",
+            "status",
+            "matched_after_resolution",
+            "sort",
+            "order",
+            "limit",
+        }
+        | {
+            f"same_{w}"
+            for w in (
+                "subject",
+                "measure",
+                "comparator",
+                "threshold",
+                "day",
+                "time",
+                "source",
+                "outcomes",
+                "void_rules",
+                "other_terms",
+            )
+        },
     ),
     "skewtape_get_matched_event": ({"event_id"}, set()),
     "skewtape_fills": ({"since"}, {"until", "venue", "market_id", "event_id", "leg", "limit"}),
     "skewtape_candles": ({"res", "since"}, {"until", "venue", "market_id", "event_id", "limit"}),
-    "skewtape_resolutions": (set(), {"venue", "market_ids", "created_since", "resolved_after", "resolved_before", "sort", "order", "limit"}),
+    "skewtape_resolutions": (
+        set(),
+        {
+            "venue",
+            "market_ids",
+            "created_since",
+            "resolved_after",
+            "resolved_before",
+            "sort",
+            "order",
+            "limit",
+        },
+    ),
     "skewtape_fees": (set(), {"venue", "limit"}),
     "skewtape_quote": ({"event_id", "outcome", "side", "size"}, {"allow_rule_mismatch"}),
     "skewtape_list_bundles": (set(), set()),
@@ -74,8 +123,12 @@ def test_every_list_takes_a_limit_of_1_to_100_and_defaults_to_20():
     assert (DEFAULT_LIMIT, MAX_LIMIT) == (20, 100)
     lists = [t for t in API_TOOLS if "limit" in t.model_fields["args_schema"].default.model_fields]
     assert {t.model_fields["name"].default for t in lists} == {
-        "skewtape_search_markets", "skewtape_matched_events", "skewtape_fills", "skewtape_candles",
-        "skewtape_resolutions", "skewtape_fees",
+        "skewtape_search_markets",
+        "skewtape_matched_events",
+        "skewtape_fills",
+        "skewtape_candles",
+        "skewtape_resolutions",
+        "skewtape_fees",
     }
     for t in lists:
         field = t.model_fields["args_schema"].default.model_fields["limit"]
