@@ -24,8 +24,8 @@ pytestmark = pytest.mark.network
 def test_a_crew_runs_the_sample_backtest():
     readme = (Path(__file__).parents[2] / "README.md").read_text()
     block = readme.split("```text\n", 1)[1].split("\n```", 1)[0]
-    crew, llm = crew_with(
+    crew, scripted = crew_with(
         [act("skewtape_backtest_across_venues", {"carry_hours": 6}), final("read")], [SkewtapeBacktestTool()]
     )
     assert "read" in crew.kickoff().raw
-    assert block in llm.seen[-1]
+    assert block in scripted.seen[-1]
