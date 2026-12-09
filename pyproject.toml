@@ -1,0 +1,56 @@
+# skewtape (https://skewtape.com): prediction-market data for builders.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "crewai-skewtape"
+version = "0.1.0"
+description = "skewtape's prediction-market data and live feed as CrewAI tools, with a cross-venue backtest"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    # Tested on crewai 1.15.51, and on its floor by CI's lowest-direct job. 1.15.9 is the first release with
+    # ToolFailure (1.15.0 to 1.15.8 lack it). It needs Python 3.10 to 3.13; skewtape's SDK needs 3.11.
+    "crewai>=1.15.9,<2",
+    # skewtape's own SDK, with the websockets package the live feed tool reads. Tested on 0.1.13.
+    "skewtape[stream]>=0.1.13,<0.2",
+    # The sample backtest: crewai brings pyarrow and numpy, not pandas.
+    "pandas>=2.3.3,<4",
+    "pyarrow>=22,<27",
+    "httpx>=0.27,<1",
+]
+keywords = ["crewai", "skewtape", "prediction markets", "backtest", "agents"]
+
+[project.urls]
+Homepage = "https://skewtape.com"
+Source = "https://github.com/skewtape/crewai-skewtape"
+Issues = "https://github.com/skewtape/crewai-skewtape/issues"
+
+[dependency-groups]
+test = ["pytest==9.2.0"]
+lint = ["ruff==0.17.6", "mypy==2.4.1", "pandas-stubs==3.1.2.261202"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/crewai_skewtape"]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests/unit_tests"]
+markers = ["network: reads the pinned public sample over the network, needs GET /sample/{date}"]
+addopts = "-m 'not network'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+
+# backtest.py is pandas code, copied from langchain-skewtape: the pandas stubs type a DataFrame's .loc,
+# .itertuples and cell reads as wide unions, which mypy cannot narrow. Its behaviour is held by the tests, on the
+# real sample and a made-up one.
+[[tool.mypy.overrides]]
+module = "crewai_skewtape.backtest"
+disable_error_code = ["union-attr", "index", "arg-type"]

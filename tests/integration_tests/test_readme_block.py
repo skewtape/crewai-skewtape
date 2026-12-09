@@ -1,0 +1,19 @@
+"""Made with skewtape (https://skewtape.com).
+
+The README's result block is the tool's output on the pinned sample, so the docs cannot drift. Run with:
+pytest -m network.
+"""
+
+from pathlib import Path
+
+import pytest
+
+from crewai_skewtape import SkewtapeBacktestTool
+
+pytestmark = pytest.mark.network
+
+
+def test_the_readme_block_is_the_tool_output():
+    readme = (Path(__file__).parents[2] / "README.md").read_text()
+    block = readme.split("```text\n", 1)[1].split("\n```", 1)[0]
+    assert SkewtapeBacktestTool().run() == block
