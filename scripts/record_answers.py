@@ -35,7 +35,7 @@ README = Path(__file__).resolve().parents[1] / "README.md"
 BANNED = re.compile(
     r"\b(?:odds?|bets?|betting|bettors?|picks?|picked|picking|signals?|edges?|tips?|win|wins|won|winning"
     r"|winners?|arbitrage|euros?|llms?|ai-powered|pairs?|paired|cherry-pick(?:s|ed|ing)?)\b"
-    "|[—–·]",
+    "|[\u2014\u2013\u00b7]",
     re.IGNORECASE,
 )
 
