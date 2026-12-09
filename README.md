@@ -69,15 +69,125 @@ CrewAI reuses a tool's answer for the same arguments within one run, except for 
 ## What an answer looks like
 
 <!-- recorded answers: start -->
-A recorded run of `skewtape_matched_events` with `{"resolution_equal": true, "limit": 1}`, on skewtape's documented sample response (dated 14 Nov 2026, made-up values, fields cut to fit):
+Recorded on 09 Dec 2026 at 11:52 UTC with crewai-skewtape 0.1.0 and skewtape 0.1.13, on skewtape's live API (fields cut to fit; a Polymarket row keeps its ids and numbers, never its text). Static: a new run gives new answers.
+
+`skewtape_venues` with `{}`:
 
 ```json
-{"count": 1, "more": false, "items": [{"event_id": "st_evt_00412",
-  "question_canonical": "Will it rain in Testville on 3 Nov 2026?", "resolution_equal": true,
-  "confidence": 0.96, "status": "approved",
-  "members": [{"venue": "kalshi", "market_id": "KXTEST-RAIN-26NOV03", "status": "active"},
-              {"venue": "polymarket", "market_id": "0x8b2e5f0c4d7a19e3...", "status": "active"}]}]}
+{
+ "count": 8,
+ "venues": [
+  "hyperliquid",
+  "kalshi",
+  "limitless",
+  "myriad",
+  "opinion",
+  "polymarket",
+  "polymarket_us",
+  "predictfun"
+ ]
+}
 ```
+
+`skewtape_search_markets` with `{"venue": "kalshi", "status": ["open"], "limit": 10}`:
+
+```json
+{
+ "count": 10,
+ "more": true,
+ "items": [
+  {
+   "venue": "kalshi",
+   "market_id": "AMAZONFTC-29DEC31",
+   "question": "Will a court find that Amazon has illegally maintained a monopoly?",
+   "status": "open",
+   "close_at": "2030-01-01T18:58:00+00:00"
+  },
+  {
+   "venue": "kalshi",
+   "market_id": "BEYONCEGENRE-30-AFA",
+   "question": "Where will the next Beyonce album chart?",
+   "status": "open",
+   "close_at": "2030-01-01T15:00:00+00:00"
+  }
+ ]
+}
+```
+
+`skewtape_matched_events` with `{"resolution_equal": true, "limit": 1}`:
+
+```json
+{
+ "count": 1,
+ "more": true,
+ "items": [
+  {
+   "event_id": "st_evt_00005",
+   "resolution_equal": true,
+   "confidence": 0.93,
+   "status": "approved",
+   "members": [
+    {
+     "venue": "limitless",
+     "market_id": "0x5877de88f5842e8c7a5a0f1d4bf37ac4b604bdfb754f372db46680bf8f59a82c",
+     "status": "active"
+    },
+    {
+     "venue": "polymarket",
+     "market_id": "0x76e7f72aef4e8533e5f3e6672f223899682d52849e022cac8592a7a4f56cb1a7",
+     "status": "active"
+    }
+   ]
+  }
+ ]
+}
+```
+
+`skewtape_candles` with `{"res": "1d", "since": "2026-12-06T11:52:18+00:00", "event_id": "st_evt_00005", "limit": 2}`:
+
+```json
+{
+ "count": 2,
+ "more": true,
+ "items": [
+  {
+   "venue": "polymarket",
+   "market_id": "0x76e7f72aef4e8533e5f3e6672f223899682d52849e022cac8592a7a4f56cb1a7",
+   "token_id": "110019173159497601890185982110288059630145133550736057426590379802485059775937",
+   "res": "1d",
+   "ts": "2026-12-07T00:00:00+00:00",
+   "open": 0.86,
+   "close": 0.87,
+   "volume": 2269.742671
+  },
+  {
+   "venue": "polymarket",
+   "market_id": "0x76e7f72aef4e8533e5f3e6672f223899682d52849e022cac8592a7a4f56cb1a7",
+   "token_id": "110019173159497601890185982110288059630145133550736057426590379802485059775937",
+   "res": "1d",
+   "ts": "2026-12-08T00:00:00+00:00",
+   "open": 0.86,
+   "close": 0.85,
+   "volume": 130.886364
+  }
+ ]
+}
+```
+
+`skewtape_watch_feed` with `{"topics": ["trades"], "seconds": 5, "max_messages": 3}`:
+
+```json
+{
+ "count": 3,
+ "stopped": "max_messages",
+ "kinds": [
+  "trade",
+  "trade",
+  "trade"
+ ]
+}
+```
+
 <!-- recorded answers: end -->
 
 An error is an answer too, never a stack trace: the tool returns CrewAI's `ToolFailure`, whose message is one line the agent reads, and whose `retryable` says whether trying again can help (a rate limit or a server error: yes). From the same run:
