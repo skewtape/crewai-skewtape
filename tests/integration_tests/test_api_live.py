@@ -49,7 +49,9 @@ def test_venues_and_markets(tools):
     markets = answer(ask(tools["skewtape_search_markets"], {"status": ["open"], "limit": 3}))
     assert markets["count"] <= 3
     first = markets["items"][0]
-    one = answer(ask(tools["skewtape_get_market"], {"venue": first["venue"], "market_id": first["market_id"]}))
+    one = answer(
+        ask(tools["skewtape_get_market"], {"venue": first["venue"], "market_id": first["market_id"]})
+    )
     assert one["market_id"] == first["market_id"]
 
 
@@ -68,7 +70,9 @@ def test_matched_events_and_their_history(tools):
         assert out is None or out["count"] <= 5
     # The quote reads the venues' order books from this machine: only where that is allowed, by name.
     if LIVE_QUOTE:
-        quote = ask(tools["skewtape_quote"], {"event_id": event_id, "outcome": "yes", "side": "buy", "size": 1})
+        quote = ask(
+            tools["skewtape_quote"], {"event_id": event_id, "outcome": "yes", "side": "buy", "size": 1}
+        )
         # A named error (venue_unreachable, rule_mismatch) is an answer; a stack trace or an unnamed one is not.
         assert not quote.startswith("error:"), quote
 

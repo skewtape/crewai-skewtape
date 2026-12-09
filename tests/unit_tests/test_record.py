@@ -88,7 +88,7 @@ def test_write_refuses_a_readme_without_its_markers_once_each():
 
 
 def test_the_recording_never_asks_for_a_download_link():
-    block, calls = recorded(FakeApi())
+    _block, calls = recorded(FakeApi())
     assert "skewtape_download_url" not in [name for name, _, _ in calls]
 
 
