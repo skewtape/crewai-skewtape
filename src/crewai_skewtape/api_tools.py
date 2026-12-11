@@ -21,6 +21,22 @@ from crewai_skewtape.api import (
     as_json,
     page,
 )
+from crewai_skewtape.fields import (
+    Amount,
+    Categories,
+    Count,
+    EventSort,
+    Flag,
+    MarketIds,
+    MarketSort,
+    Number,
+    Order,
+    ResolutionSort,
+    Size,
+    Statuses,
+    Text,
+    When,
+)
 
 LIMIT = Field(
     default=DEFAULT_LIMIT,
@@ -28,8 +44,10 @@ LIMIT = Field(
     le=MAX_LIMIT,
     description=f"Rows to return, 1 to {MAX_LIMIT} (default {DEFAULT_LIMIT}).",
 )
-VENUE = Field(default=None, description="A venue id, as skewtape_venues lists them (for example kalshi).")
-ORDER = Field(default=None, description="asc (the default) or desc.")
+VENUE = Field(
+    default=None, description='A venue id, as skewtape_venues lists them (for example kalshi); "" for any.'
+)
+ORDER = Field(default=None, description='asc (the default) or desc; "" for the default.')
 MAX_BACKTEST_TRADES = 50
 
 
@@ -68,19 +86,24 @@ class SkewtapeVenuesTool(SkewtapeApiTool):
 
 
 class SearchMarketsInput(BaseModel):
-    venue: str | None = VENUE
-    q: str | None = Field(default=None, min_length=1, max_length=100, description="Keywords in the question.")
-    status: list[Literal["open", "closed", "resolved", "voided"]] | None = Field(
-        default=None, description="Any of open, closed, resolved, voided."
+    venue: Text = VENUE
+    q: Text = Field(
+        default=None,
+        min_length=1,
+        max_length=100,
+        description='Keywords in the question, up to 100 characters; "" for any.',
     )
-    category: list[str] | None = Field(default=None, max_length=20, description="Exact category labels.")
-    venue_event_id: str | None = Field(default=None, description="The venue's own event id (with venue).")
-    close_after: dt.datetime | None = Field(
-        default=None, description="Markets closing at or after this time."
+    status: Statuses = Field(default=None, description="Any of open, closed, resolved, voided; [] for all.")
+    category: Categories = Field(default=None, description="Exact category labels, up to 20; [] for all.")
+    venue_event_id: Text = Field(default=None, description='The venue\'s own event id (with venue), or "".')
+    close_after: When = Field(
+        default=None, description='Markets closing at or after this time (ISO 8601), or "".'
     )
-    close_before: dt.datetime | None = Field(default=None, description="Markets closing before this time.")
-    sort: Literal["venue", "close_at", "updated_at", "first_seen_at"] | None = None
-    order: Literal["asc", "desc"] | None = ORDER
+    close_before: When = Field(
+        default=None, description='Markets closing before this time (ISO 8601), or "".'
+    )
+    sort: MarketSort = Field(default=None, description='What to sort by, or "".')
+    order: Order = ORDER
     limit: int = LIMIT
 
 
@@ -117,35 +140,36 @@ class SkewtapeGetMarketTool(SkewtapeApiTool):
 # ---- matched events --------------------------------------------------------------------------------------
 
 LINK_FLAG = Field(
-    default=None, description="Keep events whose every link has this flag true (or, false, one link without)."
+    default=None,
+    description='"true" keeps events whose every link has this flag, "false" one link without; "" for no filter.',
 )
 
 
 class MatchedEventsInput(BaseModel):
-    min_confidence: float | None = Field(
-        default=None, ge=0, le=1, description="The least match confidence, 0 to 1."
+    min_confidence: Number = Field(
+        default=None, ge=0, le=1, description='The least match confidence, 0 to 1, as "0.8"; "" for any.'
     )
-    resolution_equal: bool | None = Field(
-        default=None, description="True keeps events whose markets resolve alike."
+    resolution_equal: Flag = Field(
+        default=None, description='"true" keeps events whose markets resolve alike; "" for no filter.'
     )
-    venue: str | None = Field(default=None, description="Events with a member on this venue.")
-    status: str | None = Field(default=None, description="The event's status, as the API names it.")
-    matched_after_resolution: bool | None = Field(
+    venue: Text = Field(default=None, description='Events with a member on this venue, or "".')
+    status: Text = Field(default=None, description='The event\'s status, as the API names it, or "".')
+    matched_after_resolution: Flag = Field(
         default=None,
-        description="False keeps events published while a member was still open (for backtests).",
+        description='"false" keeps events published while a member was still open (for backtests); "" for all.',
     )
-    same_subject: bool | None = LINK_FLAG
-    same_measure: bool | None = LINK_FLAG
-    same_comparator: bool | None = LINK_FLAG
-    same_threshold: bool | None = LINK_FLAG
-    same_day: bool | None = LINK_FLAG
-    same_time: bool | None = LINK_FLAG
-    same_source: bool | None = LINK_FLAG
-    same_outcomes: bool | None = LINK_FLAG
-    same_void_rules: bool | None = LINK_FLAG
-    same_other_terms: bool | None = LINK_FLAG
-    sort: Literal["event_id", "published_at"] | None = None
-    order: Literal["asc", "desc"] | None = ORDER
+    same_subject: Flag = LINK_FLAG
+    same_measure: Flag = LINK_FLAG
+    same_comparator: Flag = LINK_FLAG
+    same_threshold: Flag = LINK_FLAG
+    same_day: Flag = LINK_FLAG
+    same_time: Flag = LINK_FLAG
+    same_source: Flag = LINK_FLAG
+    same_outcomes: Flag = LINK_FLAG
+    same_void_rules: Flag = LINK_FLAG
+    same_other_terms: Flag = LINK_FLAG
+    sort: EventSort = Field(default=None, description='What to sort by, or "".')
+    order: Order = ORDER
     limit: int = LIMIT
 
 
@@ -183,10 +207,10 @@ class SkewtapeGetMatchedEventTool(SkewtapeApiTool):
 
 class FillsInput(BaseModel):
     since: dt.datetime = Field(description="From this time (ISO 8601, UTC if no zone).")
-    until: dt.datetime | None = Field(default=None, description="Up to this time (now by default).")
-    venue: str | None = VENUE
-    market_id: str | None = Field(default=None, description="A market id (with venue).")
-    event_id: str | None = Field(default=None, description="A matched event id, for all its members.")
+    until: When = Field(default=None, description='Up to this time (ISO 8601); "" for now.')
+    venue: Text = VENUE
+    market_id: Text = Field(default=None, description='A market id (with venue), or "".')
+    event_id: Text = Field(default=None, description='A matched event id, for all its members, or "".')
     leg: Literal["maker", "taker", "all"] = Field(default="maker", description="Which leg of each fill.")
     limit: int = LIMIT
 
@@ -208,10 +232,10 @@ class SkewtapeFillsTool(SkewtapeApiTool):
 class CandlesInput(BaseModel):
     res: Literal["1m", "1h", "1d"] = Field(description="Candle size: 1m, 1h or 1d.")
     since: dt.datetime = Field(description="From this time (ISO 8601, UTC if no zone).")
-    until: dt.datetime | None = Field(default=None, description="Up to this time (now by default).")
-    venue: str | None = VENUE
-    market_id: str | None = Field(default=None, description="A market id (with venue).")
-    event_id: str | None = Field(default=None, description="A matched event id, for all its members.")
+    until: When = Field(default=None, description='Up to this time (ISO 8601); "" for now.')
+    venue: Text = VENUE
+    market_id: Text = Field(default=None, description='A market id (with venue), or "".')
+    event_id: Text = Field(default=None, description='A matched event id, for all its members, or "".')
     limit: int = LIMIT
 
 
@@ -231,17 +255,17 @@ class SkewtapeCandlesTool(SkewtapeApiTool):
 
 
 class ResolutionsInput(BaseModel):
-    venue: str | None = VENUE
-    market_ids: list[str] | None = Field(
-        default=None, max_length=100, description="Up to 100 market ids (with venue)."
+    venue: Text = VENUE
+    market_ids: MarketIds = Field(default=None, description="Up to 100 market ids (with venue); [] for all.")
+    created_since: When = Field(
+        default=None, description='Resolution events recorded since this time (ISO 8601), or "".'
     )
-    created_since: dt.datetime | None = Field(
-        default=None, description="Resolution events recorded since this time."
+    resolved_after: When = Field(
+        default=None, description='Resolved at or after this time (ISO 8601), or "".'
     )
-    resolved_after: dt.datetime | None = Field(default=None, description="Resolved at or after this time.")
-    resolved_before: dt.datetime | None = Field(default=None, description="Resolved before this time.")
-    sort: Literal["venue", "resolved_at"] | None = None
-    order: Literal["asc", "desc"] | None = ORDER
+    resolved_before: When = Field(default=None, description='Resolved before this time (ISO 8601), or "".')
+    sort: ResolutionSort = Field(default=None, description='What to sort by, or "".')
+    order: Order = ORDER
     limit: int = LIMIT
 
 
@@ -262,7 +286,7 @@ class SkewtapeResolutionsTool(SkewtapeApiTool):
 
 
 class FeesInput(BaseModel):
-    venue: str | None = VENUE
+    venue: Text = VENUE
     limit: int = LIMIT
 
 
@@ -286,7 +310,7 @@ class QuoteInput(BaseModel):
     event_id: str = Field(description="The matched event to quote.")
     outcome: Literal["yes", "no"] = Field(description="The outcome to buy or sell.")
     side: Literal["buy", "sell"] = Field(description="buy or sell.")
-    size: float | str = Field(description="Contracts, up to six decimals.")
+    size: Size = Field(description="Contracts, a decimal with up to six places.")
     allow_rule_mismatch: bool = Field(default=False, description="Quote even when the members' rules differ.")
 
 
@@ -361,22 +385,20 @@ class TradeInput(BaseModel):
     token_id: str = Field(description="The outcome token traded.")
     side: Literal["buy", "sell"]
     ts: dt.datetime = Field(description="The trade's time.")
-    size: float | str | None = Field(default=None, description="Shares (a decimal); or size_raw.")
-    size_raw: int | None = None
-    price: float | str | None = Field(default=None, description="0 to 1; none to price it from history.")
-    notional_raw: int | None = None
+    size: Amount = Field(default=None, description='Shares (a decimal); "" to give size_raw.')
+    size_raw: Count = Field(default=None, description='Size in raw units, or "".')
+    price: Amount = Field(default=None, description='0 to 1; "" to price it from history.')
+    notional_raw: Count = Field(default=None, description='Notional in raw units, or "".')
     role: Literal["taker", "maker"] = "taker"
-    decimals: int | None = None
-    fee_category: str | None = None
+    decimals: Count = Field(default=None, description='The token\'s decimals, or "".')
+    fee_category: Text = Field(default=None, description='The fee category, or "".')
 
 
 class BacktestTradesInput(BaseModel):
     trades: list[TradeInput] = Field(
         min_length=1, max_length=MAX_BACKTEST_TRADES, description="The trades to replay."
     )
-    as_of: dt.datetime | None = Field(
-        default=None, description="Value positions at this time (now by default)."
-    )
+    as_of: When = Field(default=None, description='Value positions at this time (ISO 8601); "" for now.')
     history: Literal["fills", "candles", "none"] = Field(
         default="fills", description="What prices a trade without one."
     )

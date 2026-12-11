@@ -1,7 +1,10 @@
 """Made with skewtape (https://skewtape.com). The README's numbers cannot drift from its own result block."""
 
 import re
+import runpy
 from pathlib import Path
+
+from crewai_skewtape import SkewtapeToolkit
 
 README = (Path(__file__).parents[2] / "README.md").read_text()
 
@@ -31,3 +34,15 @@ def test_the_sentence_in_cents_matches_the_block():
     )
     assert sentence, "the README's sentence in cents is missing or reworded"
     assert sentence.groups() == (links, hours, f"{float(before) * 100:.2f}", f"{float(after) * 100:.2f}")
+
+
+def test_the_crew_example_names_tools_that_exist_and_the_live_check_uses_the_same():
+    section = README.split("\n## In a crew\n")[1].split("\n## ")[0]
+    code = section.split("```python\n")[1].split("```")[0]
+    compile(code, "README.md", "exec")
+    named = set(re.findall(r'"(skewtape_\w+)"', code))
+    assert len(named) == 8, "the note says up to 8 on one agent"
+    assert named <= {tool.name for tool in SkewtapeToolkit().get_tools()}
+    assert "tools=[t for t in toolkit.get_tools() if t.name in selection]" in code
+    script = Path(__file__).parents[2] / "scripts" / "live_check.py"
+    assert named == set(runpy.run_path(str(script), run_name="not_main")["SELECTION"])

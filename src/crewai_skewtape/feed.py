@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 from skewtape import Skewtape, Stream
 
 from crewai_skewtape.api import UncachedSkewtapeApiTool, as_json
+from crewai_skewtape.fields import EMPTY, Texts
 
 TOPICS = ("markets", "trades", "resolutions", "matched_events", "event_spread")
 Topic = Literal["markets", "trades", "resolutions", "matched_events", "event_spread"]
@@ -96,9 +98,11 @@ class WatchFeedInput(BaseModel):
     topics: list[Topic] = Field(
         min_length=1, description="Feed topics: markets, trades, resolutions, matched_events, event_spread."
     )
-    venues: list[str] | None = Field(default=None, description="Only these venues.")
-    markets: list[FeedMarket] | None = Field(default=None, description="Only these markets.")
-    events: list[str] | None = Field(default=None, description="Only these matched events.")
+    venues: Texts = Field(default=None, description="Only these venues; [] for all.")
+    markets: Annotated[list[FeedMarket] | SkipJsonSchema[None], EMPTY] = Field(
+        default=None, description="Only these markets; [] for all."
+    )
+    events: Texts = Field(default=None, description="Only these matched events; [] for all.")
     seconds: float = Field(
         default=10, gt=0, le=MAX_SECONDS, description=f"How long to listen, up to {MAX_SECONDS:g} s."
     )

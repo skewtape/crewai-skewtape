@@ -50,11 +50,23 @@ The crew needs a model and your own key for it (CrewAI reads it from the environ
 from crewai import Agent, Crew, Task
 from crewai_skewtape import SkewtapeToolkit
 
+# One agent takes a named selection of the tools: see "With Claude models" below.
+selection = {
+    "skewtape_venues",
+    "skewtape_search_markets",
+    "skewtape_get_market",
+    "skewtape_matched_events",
+    "skewtape_get_matched_event",
+    "skewtape_fills",
+    "skewtape_candles",
+    "skewtape_resolutions",
+}
+toolkit = SkewtapeToolkit()
 analyst = Agent(
     role="Prediction-market analyst",
     goal="Answer questions about prediction markets from skewtape's data.",
     backstory="You read the data before you answer, and you say what it does not show.",
-    tools=SkewtapeToolkit().get_tools(),
+    tools=[t for t in toolkit.get_tools() if t.name in selection],
 )
 task = Task(
     description="Which matched events on Kalshi resolve alike on every venue?",
@@ -65,6 +77,10 @@ print(Crew(agents=[analyst], tasks=[task]).kickoff().raw)
 ```
 
 CrewAI reuses a tool's answer for the same arguments within one run, except for `skewtape_quote` and `skewtape_watch_feed`, whose answers move, and except for an error, which is never reused.
+
+### With Claude models
+
+CrewAI sends tools to the model in strict form, and Claude caps the total size of the strict tool schemas in one request. Give one agent up to 8 skewtape tools, and split the rest across agents in the crew. With Claude Sonnet 5.5 the 8 above were accepted, and 11 or more were refused (`The compiled grammar is too large`); your own tools on the same agent count toward the cap too. Other models are not tested yet.
 
 ## What an answer looks like
 
