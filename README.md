@@ -69,7 +69,7 @@ analyst = Agent(
     tools=[t for t in toolkit.get_tools() if t.name in selection],
 )
 task = Task(
-    description="Which matched events on Kalshi resolve alike on every venue?",
+    description="Which matched events on Polymarket resolve alike on every venue?",
     expected_output="A short list with each event's question and its venues.",
     agent=analyst,
 )
@@ -224,7 +224,7 @@ To keep the stream yourself, `stream_feed` gives the SDK's own: it reconnects by
 ```python
 from crewai_skewtape import stream_feed
 
-with stream_feed(["trades"], venues=["kalshi"]) as stream:
+with stream_feed(["trades"], venues=["polymarket"]) as stream:
     for message in stream:
         print(message["kind"], message.get("seq"))
 ```
