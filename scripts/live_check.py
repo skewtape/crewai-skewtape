@@ -50,7 +50,7 @@ def main() -> int:
         task = Task(
             description=(
                 "Make these three calls, filtering by nothing else: list the venues; search 2 open markets on "
-                "kalshi; list 2 matched events whose markets resolve alike. Then report the venue ids, the "
+                "polymarket; list 2 matched events whose markets resolve alike. Then report the venue ids, the "
                 "market ids and the event ids, and every call that answered an error."
             ),
             expected_output="The ids, and the errors if any.",

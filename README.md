@@ -69,7 +69,7 @@ analyst = Agent(
     tools=[t for t in toolkit.get_tools() if t.name in selection],
 )
 task = Task(
-    description="Which matched events on Kalshi resolve alike on every venue?",
+    description="Which matched events on Polymarket resolve alike on every venue?",
     expected_output="A short list with each event's question and its venues.",
     agent=analyst,
 )
@@ -85,7 +85,7 @@ CrewAI sends tools to the model in strict form, and Claude caps the total size o
 ## What an answer looks like
 
 <!-- recorded answers: start -->
-Recorded on 09 Dec 2026 at 11:52 UTC with crewai-skewtape 0.1.0 and skewtape 0.1.13, on skewtape's live API (fields cut to fit; a Polymarket row keeps its ids and numbers, never its text). Static: a new run gives new answers.
+Recorded on 22 Dec 2026 at 02:10 UTC with crewai-skewtape 0.1.2 and skewtape 0.1.13, on skewtape's live API (fields cut to fit; every row keeps its ids and numbers, never its text). Static: a new run gives new answers.
 
 `skewtape_venues` with `{}`:
 
@@ -105,26 +105,24 @@ Recorded on 09 Dec 2026 at 11:52 UTC with crewai-skewtape 0.1.0 and skewtape 0.1
 }
 ```
 
-`skewtape_search_markets` with `{"venue": "kalshi", "status": ["open"], "limit": 10}`:
+`skewtape_search_markets` with `{"venue": "polymarket", "status": ["open"], "limit": 2}`:
 
 ```json
 {
- "count": 10,
+ "count": 2,
  "more": true,
  "items": [
   {
-   "venue": "kalshi",
-   "market_id": "AMAZONFTC-29DEC31",
-   "question": "Will a court find that Amazon has illegally maintained a monopoly?",
+   "venue": "polymarket",
+   "market_id": "0x00000977017fa72fb6b1908ae694000d3b51f442c2552656b10bdbbfd16ff707",
    "status": "open",
-   "close_at": "2030-01-01T18:58:00+00:00"
+   "close_at": "2027-01-01T04:59:00+00:00"
   },
   {
-   "venue": "kalshi",
-   "market_id": "BEYONCEGENRE-30-AFA",
-   "question": "Where will the next Beyonce album chart?",
+   "venue": "polymarket",
+   "market_id": "0x00010679fa2280a130b39ab0ac4803c860c2e03b07393237b86806cb221552eb",
    "status": "open",
-   "close_at": "2030-01-01T15:00:00+00:00"
+   "close_at": null
   }
  ]
 }
@@ -159,32 +157,32 @@ Recorded on 09 Dec 2026 at 11:52 UTC with crewai-skewtape 0.1.0 and skewtape 0.1
 }
 ```
 
-`skewtape_candles` with `{"res": "1d", "since": "2026-12-06T11:52:18+00:00", "event_id": "st_evt_00005", "limit": 2}`:
+`skewtape_candles` with `{"res": "1d", "since": "2026-12-19T02:10:00+00:00", "event_id": "st_evt_00005", "limit": 2}`:
 
 ```json
 {
  "count": 2,
- "more": true,
+ "more": false,
  "items": [
   {
    "venue": "polymarket",
    "market_id": "0x76e7f72aef4e8533e5f3e6672f223899682d52849e022cac8592a7a4f56cb1a7",
    "token_id": "110019173159497601890185982110288059630145133550736057426590379802485059775937",
    "res": "1d",
-   "ts": "2026-12-07T00:00:00+00:00",
-   "open": 0.86,
-   "close": 0.87,
-   "volume": 2269.742671
+   "ts": "2026-12-21T00:00:00+00:00",
+   "open": 0.88,
+   "close": 0.88,
+   "volume": 2294
   },
   {
    "venue": "polymarket",
    "market_id": "0x76e7f72aef4e8533e5f3e6672f223899682d52849e022cac8592a7a4f56cb1a7",
-   "token_id": "110019173159497601890185982110288059630145133550736057426590379802485059775937",
+   "token_id": "82662535924441235443132465838061597581586336437822712289087587073301312887388",
    "res": "1d",
-   "ts": "2026-12-08T00:00:00+00:00",
-   "open": 0.86,
-   "close": 0.85,
-   "volume": 130.886364
+   "ts": "2026-12-21T00:00:00+00:00",
+   "open": 0.12,
+   "close": 0.12,
+   "volume": 50
   }
  ]
 }
@@ -224,7 +222,7 @@ To keep the stream yourself, `stream_feed` gives the SDK's own: it reconnects by
 ```python
 from crewai_skewtape import stream_feed
 
-with stream_feed(["trades"], venues=["kalshi"]) as stream:
+with stream_feed(["trades"], venues=["polymarket"]) as stream:
     for message in stream:
         print(message["kind"], message.get("seq"))
 ```
