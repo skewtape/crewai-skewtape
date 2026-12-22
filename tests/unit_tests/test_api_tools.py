@@ -6,7 +6,7 @@ import json
 import pytest
 from ask import ask, failure
 from crewai.tools import ToolFailure
-from fake_api import BUNDLE_ID, ERRORS, FakeApi
+from fake_api import BUNDLE_ID, ERRORS, FakeApi, body
 
 from crewai_skewtape import (
     API_TOOLS,
@@ -139,6 +139,56 @@ def test_the_quote_reads_the_books_and_names_the_venue_it_could_not_reach():
     assert out["plan"] == "venue"
     assert [leg["venue"] for leg in out["legs"]] == ["polymarket"]
     assert [(s["venue"], s["reason"]) for s in out["skipped"]] == [("kalshi", "venue_unreachable")]
+
+
+def _member(venue: str, market_id: str, names: list[str], event_names: list[str]) -> dict:
+    """A quote context member whose outcomes are names, mapped to the event's event_names, on the fixture's
+    Polymarket tokens."""
+    base = next(m for m in body("quote_context")["members"] if m["venue"] == "polymarket")
+    tokens = [{**t, "label": n} for t, n in zip(base["tokens"], names, strict=True)]
+    return {
+        **base,
+        "venue": venue,
+        "market_id": market_id,
+        "tokens": tokens,
+        "outcome_map": dict(zip(names, event_names, strict=True)),
+    }
+
+
+def _context(*members: dict) -> dict:
+    return {**body("quote_context"), "members": list(members)}
+
+
+POLYMARKET_ID = "0x8b2e5f0c4d7a19e3b6f2c8a0d4e7b1f39c5a2d8e6b0f4c7a1d9e3b5f8c2a6d40"
+LIMITLESS_ID = "0xabababababababababababababababababababababababababababababababab"
+
+
+def test_the_quote_takes_a_polymarket_first_event_by_its_team_names():
+    # The first active member names the outcomes: the teams, as Polymarket labels them.
+    teams = ["Northside", "Southside"]
+    context = _context(
+        _member("polymarket", POLYMARKET_ID, teams, teams),
+        _member("limitless", LIMITLESS_ID, ["Yes", "No"], teams),
+    )
+    tool = SkewtapeQuoteTool(client=FakeApi(quote=context).client())
+    out = json.loads(
+        ask(tool, {"event_id": "st_evt_00412", "outcome": "Northside", "side": "buy", "size": 10})
+    )
+    assert [leg["venue"] for leg in out["legs"]] == ["polymarket"]
+
+
+def test_the_quote_takes_a_limitless_first_event_by_its_labels():
+    context = _context(
+        _member("limitless", LIMITLESS_ID, ["Yes", "No"], ["Yes", "No"]),
+        _member("polymarket", POLYMARKET_ID, ["1", "2"], ["Yes", "No"]),
+    )
+    tool = SkewtapeQuoteTool(client=FakeApi(quote=context).client())
+    out = json.loads(ask(tool, {"event_id": "st_evt_00412", "outcome": "Yes", "side": "buy", "size": 10}))
+    assert [leg["venue"] for leg in out["legs"]] == ["polymarket"]
+    # A name the event does not use is an answer naming the ones it does.
+    out = ask(tool, {"event_id": "st_evt_00412", "outcome": "yes", "side": "buy", "size": 10})
+    assert out.startswith("error invalid_input:"), out
+    assert "Yes, No" in out
 
 
 def test_the_backtest_replays_the_trades_it_is_given():
